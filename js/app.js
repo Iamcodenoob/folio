@@ -75,7 +75,7 @@ async function openDocument(b){
  }
 }
 let lib
-async function pdf(file){lib??=await import('./pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';return lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise}
+async function pdf(file){lib??=await import('../vendor/pdfjs/pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc='./vendor/pdfjs/pdf.worker.min.mjs';return lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise}
 async function paint(doc,n,w){
 let p=await doc.getPage(n),view=p.getViewport({scale:w/p.getViewport({scale:1}).width}),canvas=document.createElement('canvas')
 canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height)

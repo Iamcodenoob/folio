@@ -56,6 +56,10 @@ Export your library regularly to prevent data loss.
 - IndexedDB
 - GitHub Pages
 
+## Third-party licences
+
+The bundled [PDF.js](vendor/pdfjs/pdfjs-license.txt) and [Tesseract](vendor/tesseract/tesseract-license.txt) files include their Apache 2.0 licences. These notices apply to the bundled libraries.
+
 ## Credits
 
 Inspired by the original

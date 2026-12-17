@@ -83,9 +83,9 @@ async function toggleOCR(b){
 async function getEngine(){
  if(!window.Tesseract)await new Promise((ok,fail)=>{
   const script=document.createElement('script')
-  script.onload=ok;script.onerror=fail;script.src='./tesseract.min.js';document.head.append(script)
+  script.onload=ok;script.onerror=fail;script.src='./vendor/tesseract/tesseract.min.js';document.head.append(script)
  })
- const base=new URL('./',location.href).href
+ const base=new URL('./vendor/tesseract/',location.href).href
  return Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',workerBlobURL:false,corePath:base+'tesseract-core-lstm.wasm.js',langPath:base.slice(0,-1),cacheMethod:'none',errorHandler:e=>console.warn(e)})
 }
 async function scan(d,n){
