@@ -201,7 +201,7 @@ async function show(num,dir=0,linked=false,anchor=null){
   if(token!==rev)return
   const old=$('pages'),previous=Number(old.dataset.page)
   const fresh=document.createElement('div')
-  fresh.className='slide';fresh.dataset.page=n
+  fresh.className='slide';fresh.dataset.page=n;fresh.dataset.zoom=zoom
   ready.forEach(({c,w},i)=>{
    const sheet=document.createElement('div')
    sheet.className='sheet';sheet.style.width=w+'px'
@@ -285,13 +285,82 @@ if(current){
  }
  if(e.key=='ArrowLeft')$('prev').click();if(e.key=='ArrowRight')$('next').click()}
 else if(e.key=='/'){e.preventDefault();$('query').focus()}}
-let start;$('stage').ontouchstart=e=>start=e.touches[0]
-$('stage').ontouchend=e=>{if(mode||!start||scale>1||lensing||(selecting&&!getSelection().isCollapsed))return;let x=e.changedTouches[0].clientX-start.clientX;if(Math.abs(x)>65&&Math.abs(x)>Math.abs(e.changedTouches[0].clientY-start.clientY))$(x<0?'next':'prev').click();start=null}
-
+let start,pinch
+function touchPair(touches){
+ const [a,b]=touches
+ return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
+}
+function startTouch(e){
+ start=null
+ if(!doc)return
+ if(e.touches.length===1){start=e.touches[0];return}
+ if(e.cancelable)e.preventDefault()
+ if(pinch||stroke?.penInput)return
+ const slide=$('pages')
+ if(!slide.dataset.page||slide.dataset.page!==String(current.page))return
+ const sheets=[...slide.querySelectorAll('.sheet')]
+ if(!sheets.length)return
+ if(stroke){
+  const s=stroke;stroke=null
+  current.notes[s.svg.parentElement.dataset.number]=s.before
+  renderNotes(s.svg)
+ }
+ glass.hidden=true
+ getSelection()?.removeAllRanges()
+ const center=touchPair(e.touches)
+ const rects=sheets.map(s=>s.getBoundingClientRect())
+ const index=rects.length===2&&center.x>rects[0].right?1:0
+ const r=rects[index]
+ const initial=Number(slide.dataset.zoom)||1
+ pinch={slide,initial,center,sheets,rects,value:initial,anchor:{index,fx:(center.x-r.left)/r.width,fy:(center.y-r.top)/r.height,x:center.x,y:center.y}}
+ for(const [i,sheet] of sheets.entries()){
+  sheet.style.transformOrigin=(center.x-rects[i].left)+'px '+(center.y-rects[i].top)+'px'
+  sheet.style.willChange='transform'
+ }
+}
+function moveTouch(e){
+ if(!pinch||e.touches.length<2)return
+ if(e.cancelable)e.preventDefault()
+ const p=pinch,c=touchPair(e.touches)
+ if(p.slide!==$('pages'))return
+ const value=Math.min(4,Math.max(.5,p.initial*c.d/p.center.d))
+ p.value=Math.abs(value-1)<.04?1:value
+ p.anchor.x=c.x;p.anchor.y=c.y
+ const transform='translate('+(c.x-p.center.x)+'px,'+(c.y-p.center.y)+'px) scale('+p.value/p.initial+')'
+ for(const sheet of p.sheets)sheet.style.transform=transform
+ $('zoom').textContent=Math.round(p.value*100)+'%'
+}
+function finishTouch(e){
+ if(pinch){
+  if(e.touches.length>=2)return
+  const p=pinch;pinch=null;start=null
+  if(e.cancelable)e.preventDefault()
+  if(!doc||p.slide!==$('pages'))return
+  scale=Math.round(p.value*100)/100
+  show(current.page,0,false,scale===1?null:p.anchor)
+  return
+ }
+ const first=start;start=null
+ if(!first||e.type==='touchcancel'||mode||scale>1||lensing||(selecting&&!getSelection().isCollapsed))return
+ const x=e.changedTouches[0].clientX-first.clientX
+ if(Math.abs(x)>65&&Math.abs(x)>Math.abs(e.changedTouches[0].clientY-first.clientY))$(x<0?'next':'prev').click()
+}
+const surface=$('stage')
+surface.style.touchAction='pan-x pan-y'
+surface.addEventListener('touchstart',startTouch,{passive:false})
+surface.addEventListener('touchmove',moveTouch,{passive:false})
+surface.addEventListener('touchend',finishTouch,{passive:false})
+surface.addEventListener('touchcancel',finishTouch)
+surface.addEventListener('pointerdown',e=>{
+ if(pinch&&e.pointerType==='touch')e.stopPropagation()
+},true)
+surface.addEventListener('pointerdown',e=>{
+ if(stroke?.id===e.pointerId)stroke.penInput=e.pointerType==='pen'
+})
 
 let lensing=false,drag=null,trail=[]
 const glass=$('glass'),stage=$('stage')
-function resetTools(){
+function resetTools(){pinch=null;start=null;
  resumeSelection=false
  lensing=false;drag=null;trail=[];glass.hidden=true
  $('returnLink').hidden=true
@@ -379,7 +448,7 @@ stage.onpointerdown=e=>{
  }
 }
 stage.onpointermove=e=>{
- if(lensing)magnify(e)
+ if(pinch)return;else if(lensing)magnify(e)
  else if(drag){
   $('pages').scrollLeft=drag.x-e.clientX
   $('pages').scrollTop=drag.y-e.clientY
@@ -388,6 +457,7 @@ stage.onpointermove=e=>{
 stage.onpointercancel=stage.onpointerup=e=>{drag=null;if(e.pointerType==='touch')glass.hidden=true}
 stage.onpointerleave=()=>glass.hidden=true
 stage.addEventListener('scroll',()=>glass.hidden=true,true)
+
 
 
 
