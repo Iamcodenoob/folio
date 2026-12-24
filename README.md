@@ -27,7 +27,12 @@ A fast, minimalist textbook reader built for students.
 
 ## Reading mode
 
-Open a PDF and select **... > Aa**. EPUBs open directly in Reading mode. Tap the text or move your pointer to the top to show the toolbar. Use **Aa** to change the font, spacing and theme, or switch chapter and book progress on and off independently.
+Open a PDF and select **... > Aa**. EPUBs open directly in Reading mode. Tap the text or move your pointer to the top to show the toolbar. Use **Aa** to change the font, spacing and theme.
+
+- **Chapter progress** shows your position in the current chapter at the bottom left.
+- **Book progress** shows the overall percentage at the bottom right. Tap the thin bar at the top to jump through the book.
+- Turn off both switches under **Aa** for a clear screen.
+- To write with a pen and scroll with a finger, open the pen tool and select **Stylus only**.
 
 The pen opens handwriting, highlighting, erasing and undo. Reading mode stores ink by paragraph, separately from Page mode. Rewrapping text can shift ink relative to individual words. Use Page mode for exact placement, illustrations, equations and PDF links.
 
@@ -37,6 +42,7 @@ Chapter progress uses EPUB sections or top-level PDF outline entries. PDFs witho
 
 | Key | Action |
 |-----|--------|
+| / | Search the library or find text in Reading mode |
 | ← / → | Turn pages |
 | M | Magnifier |
 | T | Text selection |
