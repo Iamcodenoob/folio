@@ -37,14 +37,14 @@ const pop=$('popup'),box=$('body')
 function modal(html){box.innerHTML=html;pop.showModal()}
 function action(label,fn,cls=''){let e=document.createElement('button');e.textContent=label;e.className=cls;e.onclick=fn;box.append(e)}
 function menu(b){
-modal('<h2>'+escapeHTML(b.name)+'</h2><p>'+(b.url?b.sub+' · '+b.count+' pages · Requires internet':b.count+' pages · Stored in this browser')+'</p>')
+modal('<h2>'+escapeHTML(b.name)+'</h2><p>'+(b.url?b.sub+' · '+b.count+' pages · Requires internet':b.count+(b.sub==='EPUB'?' sections':' pages')+' · Stored in this browser')+'</p>')
 action('Move to folder',()=>moveMenu(b))
 async function update(){await save(b);pop.close();draw()}
-action(b.ocr?'Turn off OCR':'Turn on OCR',()=>{pop.close();toggleOCR(b)})
+if(b.sub!=='EPUB')action(b.ocr?'Turn off OCR':'Turn on OCR',()=>{pop.close();toggleOCR(b)})
 if(!b.url)action('Rename',()=>{box.innerHTML='<h2>Rename textbook</h2><input id="rename" maxlength="150" aria-label="Title">';$('rename').value=b.name;action('Save',()=>{if($('rename').value.trim()){b.name=$('rename').value.trim();update()}},'primary')})
 action('Remove from library',()=>{box.innerHTML='<h2>Remove textbook?</h2><p>This removes '+escapeHTML(b.name)+' from this library. Your original file is unchanged.</p>';action('Cancel',()=>pop.close());action('Remove',()=>{b.deleted=true;delete b.cover;update()},'danger')},'danger')
 }
-$('add').onclick=()=>{modal('<h2>Add textbooks</h2><p>Drop PDFs here or choose files. Books and reading progress stay in this browser. Keep your original files as a backup.</p>');action('Choose PDFs',()=>$('files').click(),'primary')}
+$('add').onclick=()=>{modal('<h2>Add textbooks</h2><p>Drop PDFs or EPUBs here or choose files. Books and reading progress stay in this browser. Keep your original files as a backup.</p>');action('Choose books',()=>$('files').click(),'primary')}
 $('files').onchange=e=>{askOCR([...e.target.files]);e.target.value=''}
 document.ondragover=e=>e.preventDefault()
 document.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)askOCR([...e.dataTransfer.files])}
@@ -86,7 +86,7 @@ pop.close();let count=0,errors=[]
 for(let file of files){
 note('Adding '+file.name,120000)
 let doc
-try{doc=await pdf(file);let c=await paint(doc,1,480),b={ocr,id:crypto.randomUUID(),name:file.name.replace(/\.pdf$/i,''),sub:'PDF',added:Date.now(),count:doc.numPages,cover:c.toDataURL('image/jpeg',.88)}
+try{let b;if(/\.epub$/i.test(file.name))b=await epub.book(file);else{doc=await pdf(file);let c=await paint(doc,1,480);b={ocr,id:crypto.randomUUID(),name:file.name.replace(/\.pdf$/i,''),sub:'PDF',added:Date.now(),count:doc.numPages,cover:c.toDataURL('image/jpeg',.88)}}
 await save(b,file);books.unshift(b);if(folder){library.members[b.id]=folder;persist()}count++
 }catch(e){errors.push(file.name)}finally{doc?.destroy()}}
 $('query').value='';draw();runOCR();note(count+' added'+(errors.length?' · Could not import '+errors.join(', ')+'. Check PDF protection and browser storage.':''),6000)
@@ -95,9 +95,9 @@ let current,doc,scale=1,single=false,rev=0,cache=new Map()
 const paired=()=>!single&&innerWidth>1024
 async function openPDF(b){
 resetTools();current=b;selecting=!!b.ocr;$('selectText').setAttribute('aria-pressed',selecting);scale=1;controls(false);$("jump").hidden=true;delete $("pages").dataset.page;$('reader').hidden=false;document.body.style.overflow='hidden';$('settings').title=b.name;updateOCR();$('pages').textContent='Opening…';history.pushState({},'','#reader')
-try{let d=await openDocument(b);if(current!==b)return d.destroy();doc=d;$('total').textContent='of '+b.count;$('page').max=b.count;b.resume=b.resume||b.page||1;show(1)}catch{closeBook();note('Could not open this book.')}
+try{if(b.sub==='EPUB')return await flow.open();let d=await openDocument(b);if(current!==b)return d.destroy();doc=d;$('total').textContent='of '+b.count;$('page').max=b.count;b.resume=b.resume||b.page||1;show(1)}catch{closeBook();note('Could not open this book.')}
 }
-function closeBook(){resetStudy();resetTools();$('readingTheme').hidden=$('back').hidden=true;$('original').hidden=true;$('original').replaceChildren();$("stage").replaceChildren($("pages"));current=null;rev++;cache.clear();doc?.destroy();doc=null;$('reader').hidden=true;$('pages').replaceChildren();document.body.style.overflow='';if(document.fullscreenElement)document.exitFullscreen();draw()}
+function closeBook(){flow.close();resetStudy();resetTools();$('readingTheme').hidden=$('back').hidden=true;$('original').hidden=true;$('original').replaceChildren();$("stage").replaceChildren($("pages"));current=null;rev++;cache.clear();doc?.destroy();doc=null;$('reader').hidden=true;$('pages').replaceChildren();document.body.style.overflow='';if(document.fullscreenElement)document.exitFullscreen();draw()}
 window.onpopstate=closeBook
 $('back').onclick=()=>history.back()
 function controls(open){
@@ -258,8 +258,8 @@ $('page').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();show(e.target.valu
 $('spread').onclick=()=>{single=!single;show(current.page)}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>note('Fullscreen unavailable'))
 for(let id of ['more','minus','zoom'])$(id).onclick=()=>zoomAt(id==='zoom'?1:scale+(id==='more'?.25:-.25))
-let resize;window.onresize=()=>{clearTimeout(resize);resize=setTimeout(()=>{if(current)show(current.page)},100)}
-document.onkeydown=e=>{if(folder&&!current&&$('original').hidden)return;if(pop.open||e.target.tagName=='INPUT')return
+let resize;window.onresize=()=>{clearTimeout(resize);resize=setTimeout(()=>{if(current&&!flow.active)show(current.page)},100)}
+document.onkeydown=e=>{if(flow.active)return;if(folder&&!current&&$('original').hidden)return;if(pop.open||e.target.tagName=='INPUT')return
 if(current){
  if(e.ctrlKey||e.metaKey||e.altKey)return
  if(e.key==='Escape'){

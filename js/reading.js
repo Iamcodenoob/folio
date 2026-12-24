@@ -54,6 +54,7 @@ async function textFor(sheet,b,d){
 }
 function askOCR(files){
  if(!files.length)return
+ if(files.every(f=>/\.epub$/i.test(f.name)))return upload(files,false)
  modal('<h2>Recognise scanned text?</h2><p>English OCR makes scanned pages selectable. It runs in this browser while the site is open. Pages with text are skipped.</p><p>Change this later under ••• → OCR.</p>')
  action('Yes, run OCR',()=>upload(files,true),'primary')
  action('No, just add PDF',()=>upload(files,false))
@@ -129,7 +130,7 @@ async function runOCR(){
     if(b.url){
      b.recognised??={}
      if(current===b){
-      const visible=[...document.querySelectorAll('#pages .sheet')].map(el=>Number(el.dataset.number))
+      const visible=flow.active?[flow.page]:[...document.querySelectorAll('#pages .sheet')].map(el=>Number(el.dataset.number))
       n=visible.find(k=>!b.recognised[k])||n
      }
      if(b.recognised[n])n=Array.from({length:b.count},(_,i)=>i+1).find(k=>!b.recognised[k])
@@ -140,7 +141,7 @@ async function runOCR(){
     if(rows)await storeRows([b.id,n],rows)
     if(b.url){b.recognised[n]=true;b.done=Object.keys(b.recognised).length}else b.done=n
     await save(b)
-    if(rows&&current===b)pageText.delete(n)
+    if(rows&&current===b){pageText.delete(n);flow.refresh(n,rows)}
     if(rows&&current===b&&(selecting||mode==='findBook')){
      const sheet=document.querySelector('#pages [data-number="'+n+'"]')
      if(sheet){sheet.querySelector('.textLayer')?.remove();await textFor(sheet,b,doc)}

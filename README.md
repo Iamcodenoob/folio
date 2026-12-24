@@ -21,9 +21,17 @@ A fast, minimalist textbook reader built for students.
 ## Getting Started
 
 1. Open Folio.
-2. Click **Add PDF** or drag a PDF onto the homepage.
-3. Choose whether to enable OCR.
+2. Click **Add book** or drag a PDF or DRM-free EPUB onto the homepage.
+3. For PDFs, choose whether to enable English OCR.
 4. Open your textbook and start reading.
+
+## Reading mode
+
+Open a PDF and select **... > Aa**. EPUBs open directly in Reading mode. Tap the text or move your pointer to the top to show the toolbar. Use **Aa** to change the font, spacing and theme, or switch chapter and book progress on and off independently.
+
+The pen opens handwriting, highlighting, erasing and undo. Reading mode stores ink by paragraph, separately from Page mode. Rewrapping text can shift ink relative to individual words. Use Page mode for exact placement, illustrations, equations and PDF links.
+
+Chapter progress uses EPUB sections or top-level PDF outline entries. PDFs without a chapter list show page progress. Book progress estimates position by section or page. Complex layouts and scanned text can lose formatting.
 
 ## Keyboard Shortcuts
 
@@ -41,7 +49,7 @@ A fast, minimalist textbook reader built for students.
 
 ## Privacy
 
-Your imported PDFs, annotations and reading progress
+Your imported PDFs and EPUBs, annotations and reading progress
 are stored locally in your browser using IndexedDB.
 
 No account required. No advertisements.
@@ -59,6 +67,8 @@ Export your library regularly to prevent data loss.
 ## Third-party licences
 
 The bundled [PDF.js](vendor/pdfjs/pdfjs-license.txt) and [Tesseract](vendor/tesseract/tesseract-license.txt) files include their Apache 2.0 licences. These notices apply to the bundled libraries.
+
+The EPUB reader uses [fflate](vendor/fflate/LICENSE). Font licences are included in [vendor/fonts](vendor/fonts).
 
 ## Credits
 

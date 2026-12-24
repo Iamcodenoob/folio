@@ -1,6 +1,6 @@
 const library=JSON.parse(localStorage.shelf||'null')||{folders:[],members:{},recent:{},sort:'Newest added',flat:false}
 let folder='',filter='All types',minPages=0,maxPages=0,dragged=null,suppressClick=false
-const types={'All types':()=>true,'My PDFs':b=>!b.url,'Original textbooks':b=>b.url,'Recently opened':b=>library.recent[b.id],'Bookmarked':b=>b.marks?.length,'Annotated':b=>Object.values(b.notes||{}).some(a=>a.length),'OCR enabled':b=>b.ocr,'Ungrouped':b=>!library.members[b.id]}
+const types={'All types':()=>true,'My PDFs':b=>b.sub==='PDF','EPUBs':b=>b.sub==='EPUB','Original textbooks':b=>b.url,'Recently opened':b=>library.recent[b.id],'Bookmarked':b=>b.marks?.length,'Annotated':b=>b.writing?.length||Object.values(b.notes||{}).some(a=>a.length),'OCR enabled':b=>b.ocr,'Ungrouped':b=>!library.members[b.id]}
 const titleOf=b=>b.name+' '+b.sub
 const sorts={'Newest added':(a,b)=>b.added-a.added,'Oldest added':(a,b)=>a.added-b.added,'Title A–Z':(a,b)=>titleOf(a).localeCompare(titleOf(b),'en',{numeric:true}),'Title Z–A':(a,b)=>sorts['Title A–Z'](b,a),'Most pages':(a,b)=>b.count-a.count,'Fewest pages':(a,b)=>a.count-b.count,'Last opened':(a,b)=>(library.recent[b.id]||0)-(library.recent[a.id]||0)}
 function persist(){localStorage.shelf=JSON.stringify(library)}
@@ -25,7 +25,7 @@ function draw(){
  area.replaceChildren();area.classList.toggle('filtered',total<7)
  area.style.setProperty('--cols',Math.max(1,Math.min(7,total)))
  $('empty').hidden=!!total
- $('empty').textContent=here&&!filtering?'Empty folder. Add a PDF here or drag a book onto this folder.':'No matching books'
+ $('empty').textContent=here&&!filtering?'Empty folder. Add a book here or drag a book onto this folder.':'No matching books'
  for(const f of folders){
   const items=books.filter(b=>!b.deleted&&library.members[b.id]===f.id).sort(sorts[library.sort])
   const el=document.createElement('button')
@@ -183,7 +183,7 @@ function renderGroup(){
   const grid=document.createElement('div');grid.className='groupGrid'
   for(const b of items.slice(i*9,i*9+9))grid.append(tile(makeBook(b),()=>menu(b),b))
   if(!items.length){
-   const add=document.createElement('button');add.innerHTML=icon('plus')+'Add PDF';add.onclick=()=>$('files').click();grid.append(add)
+   const add=document.createElement('button');add.innerHTML=icon('plus')+'Add book';add.onclick=()=>$('files').click();grid.append(add)
   }
   track.append(grid)
   if(count>1){

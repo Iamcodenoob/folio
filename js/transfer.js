@@ -1,13 +1,13 @@
 function transferMenu(){
- modal('<h2>Transfer library</h2><p>Save your PDFs, folders, notes and bookmarks together. Keep the file private. OCR runs again when you import.</p><input id="backup" type="file" accept=".folio" hidden>')
+ modal('<h2>Transfer library</h2><p>Save your books, folders, notes and bookmarks together. Keep the file private. OCR runs again when you import.</p><input id="backup" type="file" accept=".folio" hidden>')
  action('Export library',async()=>{
   try{
    const files=[],items=[]
    for(const b of books.filter(b=>!b.url&&!b.deleted)){
     const f=await read('pdf',b.id)
     files.push(f)
-    const {id,name,added,notes,marks,resume,ocr}=b
-    items.push({id,name,added,notes,marks,resume,ocr,size:f.size})
+    const {id,name,added,notes,marks,resume,ocr,sub,writing,place}=b
+    items.push({id,name,added,notes,marks,resume,ocr,sub,writing,place,size:f.size})
    }
    const header=new TextEncoder().encode(JSON.stringify({version:1,library,items}))
    const len=new DataView(new ArrayBuffer(4));len.setUint32(0,header.length)
@@ -32,13 +32,19 @@ function transferMenu(){
    const added=[]
    for(const item of items){
     if(!uuid(item.id)||!Number.isSafeInteger(item.size)||item.size<1)throw Error()
-    const file=f.slice(offset,offset+item.size,'application/pdf');offset+=item.size
+    const file=f.slice(offset,offset+item.size,item.sub==='EPUB'?'application/epub+zip':'application/pdf');offset+=item.size
     if(books.some(b=>b.id===item.id&&!b.deleted))continue
     note('Restoring '+String(item.name),60000)
+    const extra=flow.restore(item)
+    if(item.sub==='EPUB'){
+     const book=await epub.book(file)
+     Object.assign(book,extra,{id:item.id,name:String(item.name),added:Number(item.added)||Date.now(),marks:(item.marks||[]).filter(Number.isInteger)})
+     await save(book,file);books.push(book);added.push(book);continue
+    }
     const d=await pdf(file)
     try{
      const cover=(await paint(d,1,480)).toDataURL('image/jpeg',.88)
-     const b={id:item.id,added:Number(item.added)||Date.now(),cover,name:String(item.name),sub:'PDF',count:d.numPages,ocr:!!item.ocr,resume:Number(item.resume)||1,marks:(item.marks||[]).filter(n=>Number.isInteger(n)&&n>0&&n<=d.numPages),notes:{}}
+     const b={...extra,id:item.id,added:Number(item.added)||Date.now(),cover,name:String(item.name),sub:'PDF',count:d.numPages,ocr:!!item.ocr,resume:Number(item.resume)||1,marks:(item.marks||[]).filter(n=>Number.isInteger(n)&&n>0&&n<=d.numPages),notes:{}}
      for(const [n,rows] of Object.entries(item.notes||{})){
       if(!/^\d+$/.test(n))continue
       b.notes[n]=rows.filter(s=>/^#[\da-f]{6}$/i.test(s.color)&&/^[MLlZ0-9., -]+$/.test(s.d)&&Number.isFinite(s.width)&&Number.isFinite(s.alpha))
@@ -51,7 +57,7 @@ function transferMenu(){
     const id=other.members[b.id]
     if(!library.members[b.id]&&library.folders.some(f=>f.id===id))library.members[b.id]=id
    }
-   enter('');runOCR();note(added.length+' PDFs restored. Existing books kept.')
+   enter('');runOCR();note(added.length+' books restored. Existing books kept.')
   }catch{pop.close();draw();note('Import incomplete. Check the backup file and available space.',6000)}
  }
 }
