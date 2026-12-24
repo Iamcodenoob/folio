@@ -153,7 +153,7 @@ const flow=(()=>{
  }
  $('ffull').onclick=()=>$('full').click()
  $('fback').onclick=()=>history.back()
- $('pageMode').onclick=()=>{const n=position().n;close();scale=1;show(n)}
+ $('pageMode').onclick=()=>{const n=position().n;session.b.readingMode=false;close();scale=1;show(n)}
  root.onpointermove=e=>{if(e.pointerType==='mouse'&&e.clientY<54)reveal()}
  stream.onclick=e=>{
   if(tool||e.target.closest('a,button')||!getSelection().isCollapsed)return
@@ -390,7 +390,8 @@ const flow=(()=>{
     }
    }
   },{root:stream,rootMargin:'1200px'})}
-  const pos=(isEpub||b.page===1||b.page===b.place?.n)&&b.place?b.place:{n:b.page||1,r:0}
+  const pos=(isEpub||b.readingMode||b.page===1||b.page===b.place?.n)&&b.place?b.place:{n:b.page||1,r:0}
+  if(!isEpub&&!b.readingMode){b.readingMode=true;persistFlow()}
   const n=Math.max(1,Math.min(b.count,pos.n))
   track.lastChild.replaceChildren();$('toast').hidden=true
   root.hidden=false;document.body.classList.add('flowing');$('pageMode').hidden=isEpub

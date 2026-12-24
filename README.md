@@ -27,7 +27,7 @@ A fast, minimalist textbook reader built for students.
 
 ## Reading mode
 
-Open a PDF and select **... > Aa**. EPUBs open directly in Reading mode. Tap the text or move your pointer to the top to show the toolbar. Use **Aa** to change the font, spacing and theme.
+Open a PDF and select **... > Aa**. Folio remembers your choice for each PDF. Select **Page mode** to switch back. EPUBs open directly in Reading mode. Tap the text or move your pointer to the top to show the toolbar. Use **Aa** to change the font, spacing and theme.
 
 - **Chapter progress** shows your position in the current chapter at the bottom left.
 - **Book progress** shows the overall percentage at the bottom right. Tap the thin bar at the top to jump through the book.

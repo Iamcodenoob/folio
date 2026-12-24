@@ -95,7 +95,7 @@ let current,doc,scale=1,single=false,rev=0,cache=new Map()
 const paired=()=>!single&&innerWidth>1024
 async function openPDF(b){
 resetTools();current=b;selecting=!!b.ocr;$('selectText').setAttribute('aria-pressed',selecting);scale=1;controls(false);$("jump").hidden=true;delete $("pages").dataset.page;$('reader').hidden=false;document.body.style.overflow='hidden';$('settings').title=b.name;updateOCR();$('pages').textContent='Opening…';history.pushState({},'','#reader')
-try{if(b.sub==='EPUB')return await flow.open();let d=await openDocument(b);if(current!==b)return d.destroy();doc=d;$('total').textContent='of '+b.count;$('page').max=b.count;b.resume=b.resume||b.page||1;show(1)}catch{closeBook();note('Could not open this book.')}
+try{if(b.sub==='EPUB')return await flow.open();let d=await openDocument(b);if(current!==b)return d.destroy();doc=d;$('total').textContent='of '+b.count;$('page').max=b.count;b.resume=b.resume||b.page||1;if(b.readingMode)return await flow.open();show(1)}catch{closeBook();note('Could not open this book.')}
 }
 function closeBook(){flow.close();resetStudy();resetTools();$('readingTheme').hidden=$('back').hidden=true;$('original').hidden=true;$('original').replaceChildren();$("stage").replaceChildren($("pages"));current=null;rev++;cache.clear();doc?.destroy();doc=null;$('reader').hidden=true;$('pages').replaceChildren();document.body.style.overflow='';if(document.fullscreenElement)document.exitFullscreen();draw()}
 window.onpopstate=closeBook

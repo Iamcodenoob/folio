@@ -6,8 +6,8 @@ function transferMenu(){
    for(const b of books.filter(b=>!b.url&&!b.deleted)){
     const f=await read('pdf',b.id)
     files.push(f)
-    const {id,name,added,notes,marks,resume,ocr,sub,writing,place}=b
-    items.push({id,name,added,notes,marks,resume,ocr,sub,writing,place,size:f.size})
+    const {id,name,added,notes,marks,resume,ocr,sub,writing,place,readingMode}=b
+    items.push({id,name,added,notes,marks,resume,ocr,sub,writing,place,readingMode,size:f.size})
    }
    const header=new TextEncoder().encode(JSON.stringify({version:1,library,items}))
    const len=new DataView(new ArrayBuffer(4));len.setUint32(0,header.length)
@@ -35,7 +35,7 @@ function transferMenu(){
     const file=f.slice(offset,offset+item.size,item.sub==='EPUB'?'application/epub+zip':'application/pdf');offset+=item.size
     if(books.some(b=>b.id===item.id&&!b.deleted))continue
     note('Restoring '+String(item.name),60000)
-    const extra=flow.restore(item)
+    const extra={...flow.restore(item),readingMode:item.readingMode===true}
     if(item.sub==='EPUB'){
      const book=await epub.book(file)
      Object.assign(book,extra,{id:item.id,name:String(item.name),added:Number(item.added)||Date.now(),marks:(item.marks||[]).filter(Number.isInteger)})
