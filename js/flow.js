@@ -299,9 +299,15 @@ const flow=(()=>{
   }
   return result
  }
+ // Earlier pages can shrink as their placeholders turn into text.
+ function anchorBeforeLoad(el){
+  if(session.ready&&+el.dataset.n<=session.b.place.n)return position()
+ }
  function textPage(el,lines){
+  const anchor=anchorBeforeLoad(el)
   el.replaceChildren();el.style.minHeight='';el.classList.remove('pending')
   for(const line of lines)element('p',el,line)
+  if(anchor)go(anchor.n,anchor.r,false)
  }
  function refresh(n,rows){
   if(!session||!rows.length)return
@@ -318,6 +324,7 @@ const flow=(()=>{
   try{
    const c=await paint(s.d,n,1100)
    if(s!==session||!holder.isConnected)return
+   const anchor=anchorBeforeLoad(el)
    holder.append(c)
    for(const stroke of s.b.writing||[])if(stroke.n===n)drawStroke(stroke)
    if(!s.b.ocr)button(holder,'Enable English OCR',async()=>{if(!s.b.ocr)await toggleOCR(s.b)
@@ -331,7 +338,9 @@ const flow=(()=>{
       if(session===s&&rows?.length)refresh(k,rows)
      }
     }})
-   el.classList.remove('pending');tick()
+   el.classList.remove('pending')
+   if(anchor)go(anchor.n,anchor.r,false)
+   tick()
   }catch{holder.textContent='Page '+n+' unavailable'}
  }
  async function pdfPage(s,n){
@@ -396,6 +405,7 @@ const flow=(()=>{
   track.lastChild.replaceChildren();$('toast').hidden=true
   root.hidden=false;document.body.classList.add('flowing');$('pageMode').hidden=isEpub
   $('reader').inert=true
+  stream.style.overflowAnchor=isEpub?'auto':'none'
   apply();reveal();stream.focus()
   for(let k=1;k<=b.count;k++){
    const el=element('section',article)
